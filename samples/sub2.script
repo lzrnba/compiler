@@ -1,0 +1,3 @@
+SUBR sub2(a, b)
+E = a + b
+END

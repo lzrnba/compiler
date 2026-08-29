@@ -1,0 +1,16 @@
+需求描述：
+  解决 call 返回值驱动的运行时控制流（动态跳转）局限，把脚本从「直译顺序 C」改为编译成「程序计数器(PC)分派循环（状态机）」。
+
+涉及范围：
+  - CompileContext.java：改为 cases(List) + variables(LinkedHashSet) 模型；新增 addCase/currentIndex/addVariable；移除 body/addBody/declareVariable
+  - CompilerVisitor.java：compileAssignment 改为写 case（name = expr; pc = idx+1），变量登记到 variables
+  - CallCompiler.java：改为输出 r = name(args); pc = idx + r;（相对偏移跳转）
+  - WriteCompiler.java：改为输出 printf(...); pc = idx+1;
+  - SubroutineCompiler.java：移除 declareVariable 循环（参数不进 variables，靠 addVariable 内部过滤）
+  - ScriptTranslator.java：assemble 改为生成 while + switch 分派循环（含变量声明、pc/r、END 退出 case、default 安全退出）
+  - ScriptTranslatorTest.java：两个用例改为断言分派循环输出
+  - CLAUDE.md：更新流水线为「PC 分派循环(状态机)」与当前范围
+
+上下文：
+  - 确认决策：call 返回值=相对偏移(pc += r)；变量=函数局部+传参；本次先做 PRO，SUBR 复用框架但 if/return/比较语法后定。
+  - 验证结果：mvn clean test 2 用例通过；java -Dscript.path=samples/demo.script -jar 端到端生成 samples/demo.c，为分派循环结构（call → r = sub2(); pc = 2 + r;）。

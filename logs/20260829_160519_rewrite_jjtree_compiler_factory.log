@@ -1,0 +1,19 @@
+需求描述：
+  按用户澄清后的架构重写编译器：改用 JJTree(.jjt) 生成 AST，token 定义在语法文件；引入 Compiler 接口 + CompilerFactory 关键字解析模式；SpringBoot 启动，以 -Dscript.path 传入脚本路径，在脚本所在目录生成 .c。
+
+涉及范围：
+  - pom.xml：改为 spring-boot-starter-parent 3.3.5，JavaCC 插件改用 jjtree-javacc 目标（MULTI=true 生成独立节点类）
+  - 新增 src/main/javacc/script.jjt：token(PRO/SUBR/END/call/write/IDENT/INT/EOL) + PRO/SUBR 结构 + 语句(赋值/call/write) + 表达式(四则+函数调用，内联成 C 字符串)
+  - 新增 com.compiler.compiler：Compiler 接口、CompilerFactory、CompileContext(全局容器: includes/body/params/已声明变量)、CompilerVisitor(DFS 遍历，复杂关键字走 Factory，简单赋值内联)
+  - 新增 com.compiler.compiler.impl：ProgramCompiler/SubroutineCompiler/CallCompiler/WriteCompiler
+  - 新增 com.compiler：CompilerApplication(@SpringBootApplication)、TranslatorRunner(CommandLineRunner)、ScriptTranslator(编译+组装+写文件)
+  - 新增 ScriptTranslatorTest(2 用例)
+  - 删除旧脚手架：ast/types/codegen 手写 AST、Main.java、CodegenTest.java、script.jj
+  - 新增 samples/demo.script、samples/sub2.script 及生成的 demo.c、sub2.c
+  - 更新 CLAUDE.md 项目概述为 JJTree+CompilerFactory 架构
+
+上下文：
+  - 用户确认的决策：call 翻译为普通调用忽略返回值；路径用 -Dscript.path；SpringBoot 3.x；MVP 只支持整数+标识符+四则+函数调用参数。
+  - 关键字大小写按 demo：call/write 小写，PRO/SUBR/END 大写。
+  - 遇一个语法生成 bug：Primary() 里 args 变量未初始化导致编译失败，已改为 args=null 初始化。
+  - 验证结果：mvn clean test 2 用例通过；java -Dscript.path=... -jar 端到端在 samples/ 生成 demo.c、sub2.c，内容符合预期。

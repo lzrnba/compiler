@@ -1,0 +1,146 @@
+options {
+    STATIC = false;
+    MULTI = true;
+}
+
+PARSER_BEGIN(Parser)
+package com.compiler.parser;
+
+public class Parser {
+}
+PARSER_END(Parser)
+
+TOKEN : {
+    <PRO: "PRO">
+  | <SUBR: "SUBR">
+  | <END: "END">
+  | <CALL: "call">
+  | <WRITE: "write">
+  | <IDENT: <LETTER> (<LETTER> | <DIGIT>)*>
+  | <INT: (<DIGIT>)+>
+  | <#LETTER: ["a"-"z", "A"-"Z", "_"]>
+  | <#DIGIT: ["0"-"9"]>
+}
+
+TOKEN : {
+    <EOL: ("\n" | "\r\n" | "\r")>
+}
+
+SKIP : {
+    " "
+  | "\t"
+}
+
+SimpleNode Script() #Script : {}
+{
+    ( MainProgram() | Subroutine() ) ( <EOL> )* <EOF>
+    { return jjtThis; }
+}
+
+void MainProgram() #Main : { Token t; }
+{
+    <PRO> t = <IDENT> { jjtThis.jjtSetValue(t.image); } <EOL>
+    ( Statement() )*
+    <END>
+}
+
+void Subroutine() #Sub : { Token t; }
+{
+    <SUBR> t = <IDENT> { jjtThis.jjtSetValue(t.image); }
+    [ ParameterList() ] <EOL>
+    ( Statement() )*
+    <END>
+}
+
+void ParameterList() #Params : {}
+{
+    "(" Identifier() ( "," Identifier() )* ")"
+}
+
+void Statement() #void : {}
+{
+    ( Assignment() | CallStatement() | WriteStatement() ) <EOL>
+}
+
+void Assignment() #Assignment : {}
+{
+    Identifier() "=" Expression()
+}
+
+void CallStatement() #Call : {}
+{
+    <CALL> Identifier() [ "(" [ Expression() ( "," Expression() )* ] ")" ]
+}
+
+void WriteStatement() #Write : {}
+{
+    <WRITE> Expression()
+}
+
+void Expression() #Expr : { String s; }
+{
+    s = Additive()
+    { jjtThis.jjtSetValue(s); }
+}
+
+void Identifier() #Identifier : { Token t; }
+{
+    t = <IDENT> { jjtThis.jjtSetValue(t.image); }
+}
+
+String Additive() #void :
+{
+    String left, right;
+}
+{
+    left = Multiplicative()
+    ( "+" right = Multiplicative() { left = "(" + left + " + " + right + ")"; }
+    | "-" right = Multiplicative() { left = "(" + left + " - " + right + ")"; }
+    )*
+    { return left; }
+}
+
+String Multiplicative() #void :
+{
+    String left, right;
+}
+{
+    left = Unary()
+    ( "*" right = Unary() { left = "(" + left + " * " + right + ")"; }
+    | "/" right = Unary() { left = "(" + left + " / " + right + ")"; }
+    )*
+    { return left; }
+}
+
+String Unary() #void :
+{
+    String operand;
+}
+{
+    ( "-" operand = Unary() { operand = "(-" + operand + ")"; }
+    | operand = Primary()
+    )
+    { return operand; }
+}
+
+String Primary() #void :
+{
+    Token t;
+    String args = null;
+}
+{
+    t = <INT> { return t.image; }
+  | LOOKAHEAD( <IDENT> "(" ) t = <IDENT> "(" [ args = ArgumentList() ] ")"
+        { return t.image + "(" + (args == null ? "" : args) + ")"; }
+  | t = <IDENT> { return t.image; }
+}
+
+String ArgumentList() #void :
+{
+    String first, rest;
+}
+{
+    first = Additive()
+    ( "," rest = Additive() { first = first + ", " + rest; } )*
+    { return first; }
+}

@@ -1,0 +1,8 @@
+PRO demo
+E = 1
+E = E + 1
+call sub2
+E = E + 1
+E = E + 1
+write E
+END

@@ -1,0 +1,18 @@
+需求描述：
+  搭建编译器转译器项目脚手架（阶段一），验证 JavaCC + Maven + JDK 21 工具链能端到端跑通（解析→类型推断→C 代码生成）。
+
+涉及范围：
+  - 新建 pom.xml（JDK 21、org.codehaus.mojo:javacc-maven-plugin:2.6、JUnit 5、可运行 jar finalName=compiler）
+  - 新建 src/main/javacc/script.jj（最小占位语法，解析空白输入返回空 Program）
+  - 新建 ast 包 16 个类：Node/Visitor/Stmt/Program/Expr/VarDecl/ExprStmt + Int/Double/String/Bool 字面量 + BinaryExpr/UnaryExpr/VarRef + BinaryOp/UnaryOp 枚举
+  - 新建 types 包：Type 枚举、TypeInferencer（编译期类型推断 + 提升规则）
+  - 新建 codegen 包：CCodeGenerator（Visitor 后端，输出 C 文本）
+  - 新建 Main.java（CLI：读脚本→解析→推断→生成→stdout）
+  - 新建 CodegenTest.java（3 个测试：变量声明代码生成、二元提升到 double、比较结果 bool）
+  - 更新 CLAUDE.md 项目概述（JDK/Maven/JavaCC 已定）
+
+上下文：
+  - 方案已批准：纯转译器 + 编译期类型推断 + golden-file 文本对比测试，无 C 工具链。
+  - JavaCC 插件从 com.helospark:javacc-maven-plugin:3.1.1 改为 org.codehaus.mojo:javacc-maven-plugin:2.6（alimaven 镜像上 helospark 3.1.1 解析不到；2.6 为 JavaCC 5.0）。
+  - JDK 21（Temurin 21.0.9）全程无兼容问题，未触发降级 JDK 17。
+  - 验证结果：mvn clean test BUILD SUCCESS（3 测试通过）；java -jar target/compiler.jar 冒烟输出正常 C 骨架。
